@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartGuardian – Dashboard parent</title>
+<style>
+  :root {
+    --bg: #f3f6fa; --card: #ffffff; --text: #1b2a3a; --muted: #6b7a8c; --line: #d9e1ea;
+    --navy: #1f3a5f; --ok: #2e7d6b; --warn: #c77700; --crit: #c62828;
+    --ok-bg: #e3f3ef; --warn-bg: #fff2dc; --crit-bg: #fde6e6; --zone: #2e7d6b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10161d; --card: #19222d; --text: #e6edf5; --muted: #93a1b2; --line: #2b3745;
+      --navy: #8fb4e8; --ok: #5fcfb4; --warn: #f0a63a; --crit: #ff7b72;
+      --ok-bg: #16322d; --warn-bg: #3a2c12; --crit-bg: #3d1b1b; --zone: #5fcfb4;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+           padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.25rem; color: var(--navy); }
+  .conn { font-size: .85rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.on { background: var(--ok); } .dot.off { background: var(--crit); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .banner { padding: 12px 16px; border-radius: 10px; font-weight: 600; border: 1px solid var(--line); }
+  .banner.ok { background: var(--ok-bg); color: var(--ok); }
+  .banner.warning { background: var(--warn-bg); color: var(--warn); }
+  .banner.critical { background: var(--crit-bg); color: var(--crit); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card .label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+  .card .sub { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .value.bad { color: var(--crit); } .value.good { color: var(--ok); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .panel h2 { margin: 0 0 10px; font-size: 1rem; color: var(--navy); }
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  ul.alerts { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; }
+  ul.alerts li { padding: 8px 10px; border-left: 4px solid var(--muted); border-radius: 4px;
+                 background: var(--bg); margin-bottom: 6px; font-size: .88rem; }
+  ul.alerts li.critical { border-color: var(--crit); } ul.alerts li.warning { border-color: var(--warn); }
+  ul.alerts .meta { color: var(--muted); font-size: .75rem; }
+  ul.alerts .type { font-weight: 700; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .tablewrap { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+  .empty { color: var(--muted); font-size: .9rem; padding: 8px 0; }
+  .badge { padding: 2px 8px; border-radius: 10px; font-size: .75rem; font-weight: 600; }
+  .badge.critical { background: var(--crit-bg); color: var(--crit); }
+  .badge.warning { background: var(--warn-bg); color: var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SmartGuardian – Dashboard parent</h1>
+  <div class="conn"><span id="dot" class="dot"></span><span id="connText">Connexion…</span></div>
+</header>
+
+<main>
+  <div id="banner" class="banner ok">Chargement…</div>
+
+  <section class="cards" id="cards"></section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Localisation</h2>
+      <canvas id="map" width="560" height="460" aria-label="Carte de la zone sécurisée"></canvas>
+      <div id="mapInfo" class="empty">En attente de données GPS…</div>
+    </section>
+    <section class="panel">
+      <h2>Alertes récentes</h2>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Historique des alertes</h2>
+    <div class="toolbar">
+      <select id="filterType" aria-label="Filtrer par type">
+        <option value="">Tous les types</option>
+        <option>SOS</option><option>SORTIE_DE_ZONE</option><option>MOUVEMENT_BRUSQUE</option>
+        <option>TEMPERATURE_ELEVEE</option><option>HUMIDITE_ELEVEE</option>
+      </select>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Heure</th><th>Enfant</th><th>Type</th><th>Gravité</th><th>Message</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SEV = { critical: "Critique", warning: "Attention" };
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;   // textContent : jamais d'HTML injecté
+  return e;
+}
+
+function card(label, value, sub, cls) {
+  const c = el("div", "card");
+  c.append(el("div", "label", label), el("div", "value" + (cls ? " " + cls : ""), value), el("div", "sub", sub || ""));
+  return c;
+}
+
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return isNaN(d) ? String(ts) : d.toLocaleTimeString("fr-FR");
+}
+
+/* ---------- Carte (canvas, sans fond de carte externe) ---------- */
+function drawMap(zone, child) {
+  const cv = $("map"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const M = 111320, cosLat = Math.cos(zone.lat * Math.PI / 180);
+  const toM = (p) => ({ x: (p.longitude - zone.lon) * M * cosLat, y: (p.latitude - zone.lat) * M });
+
+  const pts = (child && child.trail ? child.trail : []).map(toM);
+  let extent = zone.radius_m * 1.35;
+  pts.forEach((p) => { extent = Math.max(extent, Math.hypot(p.x, p.y) * 1.15); });
+  const scale = (Math.min(W, H) / 2 - 12) / extent;           // pixels par mètre
+  const cx = W / 2, cy = H / 2;
+  const px = (p) => ({ x: cx + p.x * scale, y: cy - p.y * scale });
+
+  // grille de repère
+  ctx.strokeStyle = cssVar("--line"); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+  // zone sécurisée
+  const z = cssVar("--zone");
+  ctx.beginPath(); ctx.arc(cx, cy, zone.radius_m * scale, 0, 2 * Math.PI);
+  ctx.fillStyle = z + "22"; ctx.fill();
+  ctx.strokeStyle = z; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = cssVar("--muted"); ctx.font = "13px system-ui, sans-serif";
+  ctx.fillText("Zone sécurisée (" + zone.radius_m + " m)", 10, 20);
+
+  // centre
+  ctx.fillStyle = z; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 2 * Math.PI); ctx.fill();
+
+  // trajet
+  pts.forEach((p, i) => {
+    const q = px(p);
+    ctx.globalAlpha = 0.15 + 0.6 * (i / Math.max(1, pts.length - 1));
+    ctx.fillStyle = cssVar("--navy");
+    ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, 2 * Math.PI); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // position actuelle
+  if (pts.length) {
+    const q = px(pts[pts.length - 1]);
+    const inside = child.inside_zone !== false;
+    ctx.fillStyle = inside ? cssVar("--ok") : cssVar("--crit");
+    ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+/* ---------- Rendu ---------- */
+function render(s) {
+  // connexion
+  const stale = s.seconds_since_update !== null && s.seconds_since_update > 10;
+  $("dot").className = "dot " + (s.connected ? "on" : "off");
+  $("connText").textContent = s.connected
+    ? (s.seconds_since_update === null ? "Broker connecté – en attente de données"
+       : stale ? "Données anciennes (" + Math.round(s.seconds_since_update) + " s)"
+       : "En direct")
+    : "Broker MQTT non connecté";
+
+  // bandeau d'état
+  const b = $("banner");
+  b.className = "banner " + s.status.level;
+  b.textContent = s.status.level === "ok" ? "Tout va bien – " + s.status.message
+                                           : (SEV[s.status.level] || "") + " : " + s.status.message;
+
+  // enfant (le premier)
+  const ids = Object.keys(s.children);
+  const child = ids.length ? s.children[ids[0]] : null;
+  const cards = $("cards"); cards.replaceChildren();
+
+  if (!child) {
+    cards.append(card("Enfant", "—", "Aucune donnée reçue"));
+  } else {
+    const inside = child.inside_zone;
+    cards.append(
+      card("Enfant", ids[0], child.gps ? "Vu à " + fmtTime(child.gps.timestamp) : ""),
+      card("Zone", inside === undefined ? "—" : inside ? "Dans la zone" : "Hors zone",
+           child.distance_m !== undefined ? child.distance_m + " m du centre" : "",
+           inside === undefined ? "" : inside ? "good" : "bad"),
+      card("Température", child.temperature ? child.temperature.value + " °C" : "—", "", child.temperature && child.temperature.value > 32 ? "bad" : ""),
+      card("Humidité", child.humidity ? child.humidity.value + " %" : "—", "", child.humidity && child.humidity.value > 75 ? "bad" : ""),
+      card("Mouvement", child.movement_norm !== undefined ? child.movement_norm + " g" : "—", child.movement ? "x " + child.movement.x + " · y " + child.movement.y + " · z " + child.movement.z : "", child.movement_norm > 3 ? "bad" : ""),
+      card("SOS", child.sos && child.sos.activated ? "ACTIVÉ" : "Inactif", "", child.sos && child.sos.activated ? "bad" : "good")
+    );
+  }
+
+  // carte
+  drawMap(s.zone, child);
+  $("mapInfo").textContent = child && child.gps
+    ? "Dernière position : " + child.gps.latitude + ", " + child.gps.longitude + " (" + child.trail.length + " points)"
+    : "En attente de données GPS…";
+
+  // alertes récentes
+  const ul = $("alerts"); ul.replaceChildren();
+  if (!s.alerts.length) ul.append(el("li", "empty", "Aucune alerte."));
+  s.alerts.forEach((a) => {
+    const li = el("li", a.severity);
+    li.append(el("div", "type", a.type), el("div", "", a.message),
+              el("div", "meta", fmtTime(a.timestamp) + " · " + a.child_id));
+    ul.append(li);
+  });
+}
+
+async function loadState() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    render(await r.json());
+  } catch (e) {
+    $("dot").className = "dot off";
+    $("connText").textContent = "Dashboard injoignable";
+  }
+}
+
+async function loadHistory() {
+  const type = $("filterType").value;
+  const url = "/api/alerts?limit=200" + (type ? "&type=" + encodeURIComponent(type) : "");
+  try {
+    const items = await (await fetch(url, { cache: "no-store" })).json();
+    const tb = $("history"); tb.replaceChildren();
+    if (!items.length) {
+      const tr = el("tr"); const td = el("td", "empty", "Aucune alerte."); td.colSpan = 5; tr.append(td); tb.append(tr);
+    }
+    items.forEach((a) => {
+      const tr = el("tr");
+      const sev = el("td"); sev.append(el("span", "badge " + a.severity, SEV[a.severity] || a.severity));
+      tr.append(el("td", "", fmtTime(a.timestamp)), el("td", "", a.child_id), el("td", "", a.type), sev, el("td", "", a.message));
+      tb.append(tr);
+    });
+  } catch (e) { /* le prochain cycle réessaiera */ }
+}
+
+$("filterType").addEventListener("change", loadHistory);
+loadState(); loadHistory();
+setInterval(loadState, 2000);
+setInterval(loadHistory, 5000);
+</script>
+</body>
+</html>
